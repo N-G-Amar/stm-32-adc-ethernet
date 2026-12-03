@@ -1,0 +1,16 @@
+# GitHub language stats: count this project's own code, not the bundled libraries.
+Drivers/**      linguist-vendored
+Middlewares/**  linguist-vendored
+prebuilt/**     linguist-generated
+*.ioc           linguist-detectable=false
+
+# Keep line endings sane across Windows (CubeIDE) and Linux (CI)
+*.c   text eol=lf
+*.h   text eol=lf
+*.s   text eol=lf
+*.ld  text eol=lf
+*.py  text eol=lf
+*.sh  text eol=lf
+Makefile text eol=lf
+*.hex binary
+*.elf binary
