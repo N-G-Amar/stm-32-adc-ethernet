@@ -1,0 +1,18 @@
+# build output
+build/
+test/host_server
+test/adc_sim_5v
+test/adc_sim_batt
+*.o
+*.elf
+*.map
+# python
+__pycache__/
+*.pyc
+.venv/
+# IDE
+.vscode/
+.idea/
+*.launch
+Debug/
+Release/

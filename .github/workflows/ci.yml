@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pc-tests:
+    name: PC tests (ADC sim + client/firmware e2e)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: make test
+
+  arm-build:
+    name: ARM build + link (Cortex-M7, HAL + lwIP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install arm-none-eabi-gcc
+        run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi
+      - name: Cache ST HAL / CMSIS
+        uses: actions/cache@v4
+        with:
+          path: build/deps
+          key: st-deps-${{ hashFiles('tools/ci/build_arm.sh') }}
+      - run: make arm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amr_cm7-map
+          path: build/arm/amr_cm7.map
