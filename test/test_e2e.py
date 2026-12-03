@@ -12,7 +12,7 @@ import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "pc"))
+sys.path.insert(0, os.path.join(HERE, "..", "PC"))
 import amr_client as ac  # noqa: E402
 
 SERVER = os.path.join(HERE, "host_server")

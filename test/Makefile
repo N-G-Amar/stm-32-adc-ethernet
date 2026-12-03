@@ -2,9 +2,9 @@
 #   make            -> build everything and run all tests
 #   make host_server  -> just the firmware-on-PC server (for client development)
 CC      ?= gcc
-FW      := ../firmware/amr
+FW      := ../CM7/Net
 CFLAGS  := -std=gnu11 -O1 -g -Wall -Wextra -Werror \
-           -Isim/hal -Isim -Istubs -I$(FW)/Config -I$(FW)/Inc
+           -Isim/hal -Isim -Istubs -I$(FW)/Inc
 
 # The host server runs with a low-voltage threshold so the alarm path can be tested.
 HOST_DEFS := -DSIM_EXTERNAL_TICK -DAMR_VEXT_LOW_V=4.5f
@@ -16,7 +16,7 @@ ADC_SRC  := sim/test_adc_monitor.c sim/sim_board.c $(FW)/Src/adc_monitor.c
 .PHONY: all test unit e2e clean
 all: test
 
-host_server: $(HOST_SRC) $(wildcard $(FW)/Inc/*.h $(FW)/Config/*.h)
+host_server: $(HOST_SRC) $(wildcard $(FW)/Inc/*.h)
 	$(CC) $(CFLAGS) $(HOST_DEFS) -o $@ $(HOST_SRC) -lm
 
 adc_sim_5v: $(ADC_SRC)

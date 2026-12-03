@@ -10,6 +10,8 @@ typedef struct {
     double temp_c;          /* true die temperature            */
     double noise_lsb_rms;   /* ADC noise                       */
     int    pf10_connected;
+    int    hse_on;          /* HSE oscillator running (DISCO: 25 MHz)  */
+    int    hsi_on;          /* HSI oscillator running (this project: OFF) */
     unsigned fail_poll_at;  /* >0: poll times out from this conversion on */
     unsigned conversions;
     unsigned violations;

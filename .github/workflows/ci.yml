@@ -1,36 +1,40 @@
 name: CI
-
-on:
-  push:
-  pull_request:
+on: [push, pull_request]
 
 jobs:
-  pc-tests:
-    name: PC tests (ADC sim + client/firmware e2e)
-    runs-on: ubuntu-latest
+  firmware:
+    name: Firmware (both cores, Makefile + CubeIDE project emulation)
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: make test
-
-  arm-build:
-    name: ARM build + link (Cortex-M7, HAL + lwIP)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - name: Install arm-none-eabi-gcc
-        run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi
-      - name: Cache ST HAL / CMSIS
-        uses: actions/cache@v4
-        with:
-          path: build/deps
-          key: st-deps-${{ hashFiles('tools/ci/build_arm.sh') }}
-      - run: make arm
+      - run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi
+      - name: make (CM7 + CM4)
+        run: |
+          make -j$(nproc) 2>&1 | tee build.log
+          if grep -q "warning:" build.log; then echo "::error::compiler warnings"; exit 1; fi
+      - name: Check ETH memory layout + power monitor linked
+        run: |
+          nm=$(arm-none-eabi-nm build/CM7/AMR_Ethernet_CM7.elf)
+          check() { echo "$nm" | grep -q "^$2 . $1$" && echo "OK $1 @ 0x$2" || { echo "::error::$1 not at 0x$2"; exit 1; }; }
+          check DMARxDscrTab 30040000
+          check DMATxDscrTab 30040060
+          check memp_memory_RX_POOL_base 30040100
+          echo "$nm" | grep -q " T AdcMon_Init$" && echo "OK power monitor linked"
+      - name: CubeIDE project emulation (Debug -O0 / Release -Os)
+        run: |
+          for c in CM7 CM4; do for o in -O0 -Os; do tools/cubeide_build.sh $c $o; done; done
       - uses: actions/upload-artifact@v4
         with:
-          name: amr_cm7-map
-          path: build/arm/amr_cm7.map
+          name: firmware
+          path: |
+            build/CM7/*.elf
+            build/CM7/*.hex
+            build/CM4/*.elf
+            build/CM4/*.hex
+
+  pc-tests:
+    name: PC tests (ADC simulation + client/firmware e2e)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: make test

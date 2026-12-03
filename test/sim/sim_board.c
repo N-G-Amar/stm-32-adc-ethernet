@@ -25,6 +25,7 @@ uint16_t sim_vrefint_cal, sim_ts_cal1, sim_ts_cal2;
 SimBoard sim;
 
 static struct {
+    uint32_t ckper_src;
     int clk_cfg, adc_clk, gpiof_clk, pf10_analog;
     int initialised, calibrated, converting, eoc;
     uint32_t channel, sampling, prescaler;
@@ -57,6 +58,8 @@ void sim_reset(void)
     sim.violations = 0;
     sim.conversions = 0;
     sim.fail_poll_at = 0;
+    sim.hse_on = 1;              /* default = this project's SystemClock_Config: HSE on, HSI off */
+    sim.hsi_on = 0;
     sim_vrefint_cal = (uint16_t)lround(CHIP_VREFINT_V / 3.3 * 65535.0);
     sim_ts_cal1     = (uint16_t)lround(CHIP_TS_V30 / 3.3 * 65535.0);
     sim_ts_cal2     = (uint16_t)lround((CHIP_TS_V30 + CHIP_TS_SLOPE * 100.0) / 3.3 * 65535.0);
@@ -64,7 +67,12 @@ void sim_reset(void)
 
 double sim_now_ms(void) { return now_us / 1000.0; }
 
-static double adc_clk_hz(void) { return 64e6 / (double)hw.prescaler / 2.0; }
+static double ckper_hz(void)  { return hw.ckper_src == RCC_CLKPSOURCE_HSE ? 25e6 : 64e6; }
+static int    ckper_running(void) { return hw.ckper_src == RCC_CLKPSOURCE_HSE ? sim.hse_on : sim.hsi_on; }
+static double adc_clk_hz(void) { return ckper_hz() / (double)hw.prescaler / 2.0; }
+
+int  sim_rcc_get_flag(uint32_t f) { return f == RCC_FLAG_HSERDY ? sim.hse_on : f == RCC_FLAG_HSIRDY ? sim.hsi_on : 0; }
+void sim_rcc_hsi_enable(void)     { sim.hsi_on = 1; }
 
 static double channel_voltage(uint32_t ch)
 {
@@ -85,8 +93,10 @@ void sim_rcc_gpiof_clk_enable(void) { hw.gpiof_clk = 1; }
 HAL_StatusTypeDef HAL_RCCEx_PeriphCLKConfig(RCC_PeriphCLKInitTypeDef *c)
 {
     if ((c->PeriphClockSelection & RCC_PERIPHCLK_ADC) && c->AdcClockSelection == RCC_ADCCLKSOURCE_CLKP &&
-        (c->PeriphClockSelection & RCC_PERIPHCLK_CKPER) && c->CkperClockSelection == RCC_CLKPSOURCE_HSI)
+        (c->PeriphClockSelection & RCC_PERIPHCLK_CKPER)) {
+        hw.ckper_src = c->CkperClockSelection;
         hw.clk_cfg = 1;
+    }
     return HAL_OK;
 }
 
@@ -103,7 +113,7 @@ HAL_StatusTypeDef HAL_ADC_Init(ADC_HandleTypeDef *h)
     if (!hw.clk_cfg || !hw.adc_clk)        { violation("ADC_Init before ADC kernel/bus clock set"); return HAL_ERROR; }
     if (h->Init.Resolution != ADC_RESOLUTION_16B) violation("resolution is not 16-bit (formulas assume 16-bit)");
     hw.prescaler = h->Init.ClockPrescaler ? h->Init.ClockPrescaler : 1;
-    if (64e6 / hw.prescaler > 36e6)        violation("ADC kernel clock above 36 MHz");
+    if (ckper_hz() / hw.prescaler > 36e6)  violation("ADC kernel clock above 36 MHz");
     hw.initialised = 1;
     now_us += 10.0;                         /* regulator start-up */
     return HAL_OK;
@@ -113,6 +123,10 @@ HAL_StatusTypeDef HAL_ADCEx_Calibration_Start(ADC_HandleTypeDef *h, uint32_t mod
 {
     (void)h;
     if (!hw.initialised)  { violation("calibration before ADC_Init"); return HAL_ERROR; }
+    if (!ckper_running()) {                 /* real H7: calibration never ends -> HAL timeout */
+        violation("ADC kernel clock source (CLKP oscillator) is not running");
+        return HAL_ERROR;
+    }
     if (hw.converting)    { violation("calibration while ADC enabled/converting"); return HAL_ERROR; }
     if (mode != ADC_CALIB_OFFSET_LINEARITY || sd != ADC_SINGLE_ENDED)
         violation("calibration mode is not offset+linearity / single-ended");

@@ -6,7 +6,7 @@
  *
  * Lets anyone develop / test the PC side without the board:
  *     make -C test host_server && ./test/host_server --vext 11.1
- *     python pc/amr_client.py --ip 127.0.0.1 --port 55000 power
+ *     python PC/amr_client.py --ip 127.0.0.1 --port 55000 power
  *
  * Options (true values seen by the simulated ADC):
  *   --port N      TCP port (default 55000)

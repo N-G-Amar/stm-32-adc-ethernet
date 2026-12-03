@@ -1,18 +1,13 @@
-# build output
 build/
+CM7/Debug/
+CM7/Release/
+CM4/Debug/
+CM4/Release/
+.metadata/
+.settings/
+*.launch.bak
+__pycache__/
+*.su
 test/host_server
 test/adc_sim_5v
 test/adc_sim_batt
-*.o
-*.elf
-*.map
-# python
-__pycache__/
-*.pyc
-.venv/
-# IDE
-.vscode/
-.idea/
-*.launch
-Debug/
-Release/

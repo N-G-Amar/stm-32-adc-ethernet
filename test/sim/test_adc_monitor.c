@@ -103,6 +103,19 @@ int main(void)
     check(AdcMon_FormatLine(small, sizeof small) == -1, "too-small buffer returns -1 (no overflow)");
     check(AdcMon_FormatLine(NULL, 0) == -1, "NULL buffer returns -1");
     check(AdcMon_FormatLine(line, sizeof line) > 0 && line[strlen(line) - 1] == '\n', "line ends with newline");
+
+    /* 8./9. ADC kernel clock must come from an oscillator that is running.
+     * Scenarios 1-7 already ran like this project: HSE on, HSI OFF. */
+    board(3.300, 3.300, 5.000, 35.0);
+    sim.hse_on = 0; sim.hsi_on = 1;
+    measure_and_check("8. HSI-only board (no HSE): ADC on HSI", 1.0, 0);
+
+    printf("\n== 9. HSE and HSI both off: driver must switch HSI on ==\n");
+    board(3.300, 3.300, 5.000, 35.0);
+    sim.hse_on = 0; sim.hsi_on = 0;
+    check(AdcMon_Init(NULL) == HAL_OK, "init OK");
+    check(sim.hsi_on == 1, "HSI was enabled by the driver");
+    check(sim.violations == 0, "no hardware-rule violations");
 #else
     board(3.300, 3.300, 12.60, 40.0); measure_and_check("B1. 3S pack full, 12.6 V (33k/10k)", 1.0, 0);
     board(3.300, 3.300, 11.10, 40.0); measure_and_check("B2. 3S nominal 11.1 V", 1.0, 0);

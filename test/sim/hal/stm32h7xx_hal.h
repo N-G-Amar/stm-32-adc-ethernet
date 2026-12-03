@@ -9,6 +9,8 @@
 #define __weak __attribute__((weak))
 #endif
 
+#define HAL_ADC_MODULE_ENABLED
+
 typedef enum { HAL_OK = 0, HAL_ERROR, HAL_BUSY, HAL_TIMEOUT } HAL_StatusTypeDef;
 typedef enum { DISABLE = 0, ENABLE = 1 } FunctionalState;
 
@@ -70,6 +72,13 @@ typedef struct { uint32_t Pin, Mode, Pull, Speed, Alternate; } GPIO_InitTypeDef;
 #define RCC_PERIPHCLK_ADC     (1ULL << 19)
 #define RCC_PERIPHCLK_CKPER   (0x80000000ULL)
 #define RCC_CLKPSOURCE_HSI    0U
+#define RCC_CLKPSOURCE_HSE    2U
+#define RCC_FLAG_HSIRDY       0x22U
+#define RCC_FLAG_HSERDY       0x31U
+int  sim_rcc_get_flag(uint32_t flag);
+void sim_rcc_hsi_enable(void);
+#define __HAL_RCC_GET_FLAG(f)    sim_rcc_get_flag(f)
+#define __HAL_RCC_HSI_ENABLE()   sim_rcc_hsi_enable()
 #define RCC_ADCCLKSOURCE_CLKP 2U
 #define GPIO_PIN_10    (1U << 10)
 #define GPIO_MODE_ANALOG 3U
